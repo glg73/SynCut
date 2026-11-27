@@ -1,0 +1,15 @@
+SynCut
+Copyright © 2026 Gianluigi Antonelli.
+
+The SynCut source files are distributed under the GNU Affero General Public License v3.0 or later. See LICENSE.
+
+Third-party components:
+
+- Manrope Variable Font
+  Copyright 2018 The Manrope Project Authors.
+  Licensed under the SIL Open Font License 1.1.
+  See assets/LICENSE-Manrope-OFL.txt.
+
+- CSInterface.js
+  Copyright 2013 Adobe Systems Incorporated.
+  Distributed subject to the Adobe notice included at the beginning of the file.

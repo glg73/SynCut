@@ -1,0 +1,278 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    @font-face { font-family: "Manrope"; src: url("assets/Manrope-Variable.ttf") format("truetype"); font-style: normal; font-weight: 200 800; }
+    :root { color-scheme: dark; --color1: #003d4c; --color2: #d8d2cb; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--color1); }
+    body { font-family: "Manrope", sans-serif; color: var(--color2); }
+    #stage { position: relative; width: 810px; height: 375px; transform-origin: top left; }
+    #panel { position: absolute; width: 810px; height: 375px; overflow: hidden; background: var(--color1); transform-origin: top left; }
+    #sources { position: absolute; left: 30px; top: 20px; width: 510px; }
+    .source-row { position: relative; width: 510px; height: 32px; }
+    .field { position: absolute; left: 30px; width: 510px; height: 26px; }
+    .field.destination { top: 52px; }
+    .field label, .source-row label { position: absolute; left: 0; top: 0; width: 132px; height: 26px; font-size: 17px; line-height: 26px; }
+    .combo { position: absolute; left: 142px; top: 0; width: 309px; height: 26px; padding: 1px; border: 1px solid rgba(216, 210, 203, .55); background: var(--color1); }
+    .combo::after { content: ""; position: absolute; right: 9px; top: 9px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--color2); pointer-events: none; }
+    select { display: block; width: 100%; height: 22px; margin: 0; padding: 0 24px 0 5px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 0; outline: 0; background: var(--color1); color: var(--color2); font: 14px "Manrope", sans-serif; line-height: 20px; }
+    button { position: absolute; top: 159px; width: 112px; height: 26px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; border: 1px solid rgba(216, 210, 203, .55); border-radius: 0; background: var(--color1); color: var(--color2); font: 700 14px "Manrope", sans-serif; line-height: 24px; cursor: pointer; }
+    button:hover:not(:disabled), button:focus-visible { border-color: var(--color2); outline: 0; }
+    button:active, button.running { border-color: var(--color2); background: var(--color2); color: var(--color1); }
+    button:disabled { cursor: default; opacity: .55; }
+    #run { left: 30px; }
+    #refresh { left: 172px; }
+    #add-source { position: absolute; left: 526px; top: 20px; width: 108px; height: 26px; }
+    .remove-source { position: absolute; left: 462px; top: 0; width: 24px; height: 26px; font-size: 16px; line-height: 24px; }
+    #status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    #product-logo { position: absolute; left: 640px; top: 20px; width: 140px; height: 140px; object-fit: contain; }
+    #version { position: absolute; left: 640px; top: 162px; width: 140px; height: 20px; font-size: 14px; line-height: 20px; text-align: right; }
+    #donation { position: absolute; right: 30px; top: 205px; width: 570px; height: 46px; color: var(--color2); cursor: pointer; }
+    #cup, #steam { position: absolute; right: 382px; top: 1px; width: 44px; height: 44px; object-fit: contain; }
+    #steam { opacity: .75; }
+    #donation-text { position: absolute; right: 0; top: 0; height: 46px; font-size: 20px; font-weight: 700; line-height: 46px; white-space: nowrap; }
+    #website { position: absolute; left: 354px; top: 280px; height: 20px; color: rgba(216, 210, 203, .9); font-size: 14px; line-height: 20px; text-decoration: none; }
+    #website:hover, #donation:hover #donation-text { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <main id="panel">
+      <div id="sources">
+        <div class="source-row">
+          <label for="src-0">SOURCE</label>
+          <div class="combo"><select id="src-0" class="source-select" aria-label="Traccia sorgente"></select></div>
+          <button type="button" class="remove-source" aria-label="Rimuovi sorgente" disabled>−</button>
+        </div>
+      </div>
+      <button id="add-source" type="button">+ SOURCE</button>
+      <div id="destination-field" class="field destination">
+        <label for="dst">DESTINATION</label>
+        <div class="combo"><select id="dst" aria-label="Traccia di destinazione"></select></div>
+      </div>
+      <button id="run" type="button">SYNC</button>
+      <button id="refresh" type="button">REFRESH</button>
+      <div id="status" role="status">Loading tracks…</div>
+      <img id="product-logo" src="assets/SynCut logo@4x.png" alt="SynCut">
+      <div id="version">VER. 1.0</div>
+      <div id="donation" role="link" tabindex="0" aria-label="Buy me a cappuccino">
+        <img id="cup" src="assets/buy me a cappuccino 2.png" alt="">
+        <img id="steam" src="assets/buy me a cappuccino.png" alt="">
+        <span id="donation-text">click here and buy me a cappuccino! :)</span>
+      </div>
+      <a id="website" href="https://gianluigiantonelli.eu">gianluigiantonelli.eu</a>
+    </main>
+  </div>
+  <script src="CSInterface.js"></script>
+  <script>
+    (function () {
+      var baseWidth = 810;
+      var baseHeight = 375;
+      var stage = document.getElementById("stage");
+      var panel = document.getElementById("panel");
+      var status = document.getElementById("status");
+      var sources = document.getElementById("sources");
+      var destination = document.getElementById("dst");
+      var run = document.getElementById("run");
+      var refresh = document.getElementById("refresh");
+      var addSource = document.getElementById("add-source");
+      var destinationField = document.getElementById("destination-field");
+      var donation = document.getElementById("donation");
+      var website = document.getElementById("website");
+      var cs = typeof CSInterface === "undefined" ? null : new CSInterface();
+      var extensionPath = cs ? cs.getSystemPath(SystemPath.EXTENSION) : "";
+      var scriptPath = extensionPath ? extensionPath.replace(/\\/g, "\\\\") + "/Syncuts.jsx" : "";
+      var tracks = [];
+
+      function resize() {
+        var scale = Math.max(.6, Math.min(2, Math.min(window.innerWidth / baseWidth, window.innerHeight / baseHeight)));
+        panel.style.transform = "scale(" + scale + ")";
+        stage.style.width = Math.round(baseWidth * scale) + "px";
+        stage.style.height = Math.round(baseHeight * scale) + "px";
+      }
+
+      function setStatus(message, kind) {
+        status.textContent = message;
+        status.className = kind || "";
+      }
+
+      function setBusy(busy) {
+        var sourceSelects = getSourceSelects();
+        run.disabled = busy || tracks.length < 2 || !sourceSelects.length;
+        run.className = busy ? "running" : "";
+        refresh.disabled = busy;
+        addSource.disabled = busy || tracks.length < 2;
+        for (var i = 0; i < sourceSelects.length; i++) sourceSelects[i].disabled = busy;
+        destination.disabled = busy;
+        var removeButtons = sources.getElementsByClassName("remove-source");
+        for (var j = 0; j < removeButtons.length; j++) removeButtons[j].disabled = busy || removeButtons.length === 1;
+      }
+
+      function parse(response) {
+        try { return JSON.parse(response); } catch (error) { return { ok: false, code: "INVALID_RESPONSE", message: "Invalid response from Premiere: " + response }; }
+      }
+
+      function evaluate(code, callback) {
+        cs.evalScript('$.evalFile("' + scriptPath + '")', function (loaded) {
+          if (loaded && loaded !== "undefined") {
+            callback({ ok: false, message: "Unable to load Syncuts.jsx: " + loaded });
+            return;
+          }
+          cs.evalScript(code, function (response) { callback(parse(response)); });
+        });
+      }
+
+      function trackLabel(track) {
+        return (track.index + 1) + " — " + track.name + (track.locked ? " (locked)" : "");
+      }
+
+      function hasValue(select, value) {
+        for (var i = 0; i < select.options.length; i++) if (select.options[i].value === value) return true;
+        return false;
+      }
+
+      function getSourceSelects() {
+        return sources.getElementsByClassName("source-select");
+      }
+
+      function getSourceValues() {
+        var selects = getSourceSelects();
+        var values = [];
+        for (var i = 0; i < selects.length; i++) values.push(selects[i].value);
+        return values;
+      }
+
+      function firstAvailableSource(exclude) {
+        for (var i = 0; i < tracks.length; i++) {
+          if (String(tracks[i].index) !== String(exclude)) return String(tracks[i].index);
+        }
+        return tracks.length ? String(tracks[0].index) : "";
+      }
+
+      function addOptions(select, selectedValue) {
+        select.innerHTML = "";
+        for (var i = 0; i < tracks.length; i++) select.add(new Option(trackLabel(tracks[i]), tracks[i].index));
+        select.value = selectedValue && hasValue(select, selectedValue) ? selectedValue : firstAvailableSource(destination.value);
+      }
+
+      function layout() {
+        var sourceCount = getSourceSelects().length;
+        var destinationTop = 20 + sourceCount * 32;
+        var actionTop = Math.max(159, destinationTop + 34);
+        var donationTop = actionTop + 43;
+        var websiteTop = donationTop + 75;
+        destinationField.style.top = destinationTop + "px";
+        run.style.top = actionTop + "px";
+        refresh.style.top = actionTop + "px";
+        donation.style.top = donationTop + "px";
+        website.style.top = websiteTop + "px";
+        baseHeight = Math.max(375, websiteTop + 50);
+        panel.style.height = baseHeight + "px";
+        if (cs && typeof cs.resizeContent === "function") cs.resizeContent(baseWidth, baseHeight);
+        resize();
+      }
+
+      function renderSources(values) {
+        sources.innerHTML = "";
+        values = values && values.length ? values : [firstAvailableSource(destination.value)];
+        for (var i = 0; i < values.length; i++) {
+          var row = document.createElement("div");
+          row.className = "source-row";
+          var label = document.createElement("label");
+          label.textContent = values.length === 1 ? "SOURCE" : "SOURCE " + (i + 1);
+          var combo = document.createElement("div");
+          combo.className = "combo";
+          var select = document.createElement("select");
+          select.className = "source-select";
+          select.setAttribute("aria-label", "Traccia sorgente " + (i + 1));
+          addOptions(select, values[i]);
+          combo.appendChild(select);
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "remove-source";
+          remove.textContent = "−";
+          remove.setAttribute("aria-label", "Rimuovi sorgente " + (i + 1));
+          remove.disabled = values.length === 1;
+          remove.addEventListener("click", function () {
+            var current = getSourceValues();
+            if (current.length > 1) current.splice(Number(this.getAttribute("data-index")), 1);
+            renderSources(current);
+            setBusy(false);
+          });
+          remove.setAttribute("data-index", i);
+          row.appendChild(label);
+          row.appendChild(combo);
+          row.appendChild(remove);
+          sources.appendChild(row);
+        }
+        layout();
+      }
+
+      function fillTracks(list) {
+        var previousSources = getSourceValues();
+        var previousDestination = destination.value;
+        tracks = list;
+        destination.innerHTML = "";
+        tracks.forEach(function (track) {
+          destination.add(new Option(trackLabel(track), track.index));
+        });
+        var fallbackDestination = tracks.length > 1 ? String(tracks[1].index) : "0";
+        destination.value = previousDestination && hasValue(destination, previousDestination) ? previousDestination : fallbackDestination;
+        if (!previousSources.length) previousSources = [firstAvailableSource(destination.value)];
+        renderSources(previousSources);
+      }
+
+      function loadTracks() {
+        if (!cs) { setStatus("CSInterface unavailable. Open Syncuts from Premiere.", "error"); return; }
+        setBusy(true);
+        setStatus("Loading tracks…");
+        evaluate("Syncuts_getVideoTracksInfo()", function (result) {
+          if (!result.ok) { setBusy(false); setStatus(result.message || "Unable to read tracks.", "error"); return; }
+          var availableTracks = result.data && result.data.tracks ? result.data.tracks : [];
+          fillTracks(availableTracks);
+          setStatus(availableTracks.length < 2 ? "At least two video tracks are required." : "Ready.", availableTracks.length < 2 ? "error" : "");
+          setBusy(false);
+        });
+      }
+
+      function copyCuts() {
+        var sourceSelects = getSourceSelects();
+        var sourceIndexes = [];
+        for (var i = 0; i < sourceSelects.length; i++) sourceIndexes.push(Number(sourceSelects[i].value));
+        var dst = Number(destination.value);
+        if (!sourceIndexes.length) { setStatus("Add at least one source track.", "error"); return; }
+        for (var j = 0; j < sourceIndexes.length; j++) if (sourceIndexes[j] === dst) { setStatus("A source and the destination must be different.", "error"); return; }
+        setBusy(true);
+        setStatus("Syncing cuts…");
+        evaluate("Syncuts_runWithTracks([" + sourceIndexes.join(",") + "]," + dst + ")", function (result) {
+          setBusy(false);
+          if (!result.ok) { setStatus(result.message || "Sync failed.", "error"); return; }
+          var data = result.data || {};
+          setStatus("Done. Points read: " + (data.requested || 0) + " · New cuts: " + (data.created || 0) + (data.errors ? " · Errors: " + data.errors : ""), "success");
+        });
+      }
+
+      function open(url) {
+        if (cs && cs.openURLInDefaultBrowser) cs.openURLInDefaultBrowser(url);
+      }
+
+      window.addEventListener("resize", resize);
+      addSource.addEventListener("click", function () {
+        var values = getSourceValues();
+        values.push(firstAvailableSource(destination.value));
+        renderSources(values);
+        setBusy(false);
+      });
+      run.addEventListener("click", copyCuts);
+      refresh.addEventListener("click", loadTracks);
+      donation.addEventListener("click", function () { open("https://www.paypal.com/ncp/payment/6MXKL776A3N6U"); });
+      donation.addEventListener("keydown", function (event) { if (event.key === "Enter" || event.key === " ") open("https://www.paypal.com/ncp/payment/6MXKL776A3N6U"); });
+      website.addEventListener("click", function (event) { event.preventDefault(); open("https://gianluigiantonelli.eu"); });
+      resize();
+      loadTracks();
+    }());
+  </script>
+</body>
+</html>
