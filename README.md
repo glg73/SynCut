@@ -20,6 +20,12 @@ SynCut does not move, replace or delete media. Source tracks are never modified.
 - An active sequence containing at least two video tracks.
 - An unlocked, non-empty destination track.
 
+## Platform compatibility
+
+Currently tested on macOS only. Compatibility with Windows has not been verified.
+
+Community testing, feedback and contributions are welcome.
+
 ## Install for development
 
 Copy this repository into the Adobe CEP extensions folder, naming the installed folder `it.syncuts`.
