@@ -2,7 +2,7 @@
 
 SynCut is an Adobe Premiere Pro panel that copies edit points from one or more video source tracks to a single destination track.
 
-It is intended for multicamera edits, conforming, cinema and audiovisual post-production workflows where identical cuts must be recreated across tracks.
+It combines the start and end points of clips on the selected source tracks, then cuts the destination clip at those positions. Coincident points are processed once.
 
 ## What it does
 
